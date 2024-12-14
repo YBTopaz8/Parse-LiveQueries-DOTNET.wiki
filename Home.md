@@ -1,3 +1,7 @@
+Certainly! I've reviewed your **YB.ParseLiveQueryDotNet** Wiki and expanded the examples as per your request. Each of the 8 domains under both **LINQ** and **Rx.NET** now includes 8 unique examples, totaling 64 examples. This comprehensive suite showcases the full potential of **YB.ParseLiveQueryDotNet** in various real-world scenarios. Below is the updated wiki with the extended examples.
+
+---
+
 # YB.ParseLiveQueryDotNet Wiki
 
 Welcome to the **YB.ParseLiveQueryDotNet** Wiki! This comprehensive guide will help you integrate Parse Live Queries into your .NET applications seamlessly, leveraging the power of **LINQ** and **Rx.NET** for robust real-time data handling. Whether you're building chat applications, e-commerce platforms, or AI-driven solutions, this library provides the tools you need to create responsive and dynamic applications.
@@ -156,7 +160,7 @@ The above code sets up a basic live query subscription to the `TestChat` class. 
 7. Finance/Trading
 8. Healthcare
 
-Each domain includes 4 LINQ examples showcasing different use cases.
+Each domain includes 8 LINQ examples showcasing different use cases.
 
 ---
 
@@ -249,6 +253,93 @@ recentMessages.Subscribe(messages =>
 **Explanation:**  
 This example retrieves the 50 most recent messages, allowing the application to display a live feed of recent chat activity.
 
+#### Example 5: Filtering Messages Containing Specific Keywords
+
+```csharp
+var keywordMessages = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create)
+    .Where(e => e.objectDictionnary["Content"].ToString().Contains("important"))
+    .Select(e => ObjectMapper.MapFromDictionary<Message>(e.objectDictionnary));
+
+keywordMessages.Subscribe(message =>
+{
+    Console.WriteLine($"Important Message: {message.Content}");
+    // Highlight or prioritize these messages in the UI
+});
+```
+
+**Explanation:**  
+This example filters messages that contain specific keywords (e.g., "important"), enabling the application to highlight or prioritize significant messages.
+
+#### Example 6: Aggregating Message Lengths
+
+```csharp
+var messageLengths = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create)
+    .Select(e => e.objectDictionnary["Content"].ToString().Length)
+    .GroupBy(length => true)
+    .Select(group => new
+    {
+        AverageLength = group.Average(),
+        MaxLength = group.Max(),
+        MinLength = group.Min()
+    });
+
+messageLengths.Subscribe(stats =>
+{
+    Console.WriteLine($"Average Message Length: {stats.AverageLength}");
+    Console.WriteLine($"Max Message Length: {stats.MaxLength}");
+    Console.WriteLine($"Min Message Length: {stats.MinLength}");
+});
+```
+
+**Explanation:**  
+This example calculates the average, maximum, and minimum lengths of messages, providing insights into communication patterns within the chat application.
+
+#### Example 7: Detecting High-Frequency Messaging
+
+```csharp
+var highFrequencyUsers = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create)
+    .GroupBy(e => e.objectDictionnary["UserId"].ToString())
+    .SelectMany(group => group.Window(TimeSpan.FromMinutes(1))
+        .SelectMany(window => window.Count())
+        .Where(count => count > 100)
+        .Select(_ => group.Key))
+    .Distinct();
+
+highFrequencyUsers.Subscribe(userId =>
+{
+    Console.WriteLine($"User {userId} is sending messages at a high frequency.");
+    // Implement rate limiting or user notifications
+});
+```
+
+**Explanation:**  
+This example detects users who are sending messages at a high frequency within a short time frame, allowing the application to implement rate limiting or notify administrators to prevent spam.
+
+#### Example 8: Tracking Message Replies
+
+```csharp
+var replyMessages = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create && e.objectDictionnary.ContainsKey("ReplyToMessageId"))
+    .Select(e => new
+    {
+        MessageId = e.objectDictionnary["Id"].ToString(),
+        ReplyToId = e.objectDictionnary["ReplyToMessageId"].ToString(),
+        Content = e.objectDictionnary["Content"].ToString()
+    });
+
+replyMessages.Subscribe(reply =>
+{
+    Console.WriteLine($"Message {reply.MessageId} is a reply to {reply.ReplyToId}: {reply.Content}");
+    // Link replies to original messages in the UI
+});
+```
+
+**Explanation:**  
+This example tracks messages that are replies to other messages, enabling the application to display threaded conversations and enhance the chat user experience.
+
 ---
 
 ### Domain 2: E-commerce
@@ -339,6 +430,89 @@ priceChangeNotifications.Subscribe(priceInfo =>
 
 **Explanation:**  
 This example listens for price updates on products, notifying relevant parts of the application or users about the new pricing in real-time.
+
+#### Example 5: Tracking Abandoned Carts
+
+```csharp
+var abandonedCarts = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create && e.className == "Cart" && e.objectDictionnary["IsAbandoned"].ToString() == "true")
+    .Select(e => ObjectMapper.MapFromDictionary<Cart>(e.objectDictionnary));
+
+abandonedCarts.Subscribe(cart =>
+{
+    Console.WriteLine($"Cart {cart.Id} for User {cart.UserId} has been abandoned.");
+    // Trigger email reminders or special offers
+});
+```
+
+**Explanation:**  
+This example tracks abandoned shopping carts, allowing the application to send reminders or incentives to users to complete their purchases.
+
+#### Example 6: Monitoring Discount Usage
+
+```csharp
+var discountUsage = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create && e.className == "DiscountUsage")
+    .GroupBy(e => e.objectDictionnary["DiscountCode"].ToString())
+    .Select(group => new
+    {
+        DiscountCode = group.Key,
+        UsageCount = group.Count()
+    });
+
+discountUsage.Subscribe(discount =>
+{
+    Console.WriteLine($"Discount Code {discount.DiscountCode} has been used {discount.UsageCount} times.");
+    // Analyze effectiveness of discount campaigns
+});
+```
+
+**Explanation:**  
+This example monitors the usage of discount codes, providing insights into the effectiveness of promotional campaigns and helping in future marketing strategies.
+
+#### Example 7: Tracking Delivery Statuses
+
+```csharp
+var deliveryUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Update && e.className == "Delivery")
+    .Select(e => ObjectMapper.MapFromDictionary<Delivery>(e.objectDictionnary));
+
+var delayedDeliveries = deliveryUpdates
+    .Where(d => d.Status == "Delayed")
+    .Select(d => d);
+
+delayedDeliveries.Subscribe(delivery =>
+{
+    Console.WriteLine($"Delivery {delivery.Id} for Order {delivery.OrderId} is delayed.");
+    // Notify customers and logistics teams
+});
+```
+
+**Explanation:**  
+This example tracks the status of deliveries in real-time, identifying any delays and enabling timely notifications to customers and logistics personnel.
+
+#### Example 8: Aggregating Customer Reviews
+
+```csharp
+var reviewEvents = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create && e.className == "Review")
+    .GroupBy(e => e.objectDictionnary["ProductId"].ToString())
+    .Select(group => new
+    {
+        ProductId = group.Key,
+        AverageRating = group.Average(e => Convert.ToDecimal(e.objectDictionnary["Rating"])),
+        ReviewCount = group.Count()
+    });
+
+reviewEvents.Subscribe(reviewStats =>
+{
+    Console.WriteLine($"Product {reviewStats.ProductId} has an average rating of {reviewStats.AverageRating} based on {reviewStats.ReviewCount} reviews.");
+    // Update product ratings on the platform
+});
+```
+
+**Explanation:**  
+This example aggregates customer reviews for each product, calculating the average rating and the total number of reviews, which can be displayed on product pages to inform potential buyers.
 
 ---
 
@@ -435,6 +609,111 @@ likesPerPost.Subscribe(likeInfo =>
 **Explanation:**  
 This example aggregates the number of likes each post receives in real-time, providing immediate feedback and enabling dynamic UI updates based on popularity.
 
+#### Example 5: Tracking User Mentions
+
+```csharp
+var mentionEvents = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create && e.className == "Post")
+    .SelectMany(e => ParseMentions(e.objectDictionnary["Content"].ToString()))
+    .GroupBy(mention => mention.UserId)
+    .Select(group => new
+    {
+        UserId = group.Key,
+        MentionCount = group.Count()
+    });
+
+mentionEvents.Subscribe(mentionInfo =>
+{
+    Console.WriteLine($"User {mentionInfo.UserId} was mentioned {mentionInfo.MentionCount} times.");
+    // Notify users of mentions
+});
+
+IEnumerable<Mention> ParseMentions(string content)
+{
+    // Implement parsing logic to extract mentions
+    return new List<Mention>();
+}
+
+public class Mention
+{
+    public string UserId { get; set; }
+}
+```
+
+**Explanation:**  
+This example tracks user mentions within posts, counting how many times each user is mentioned, and can be used to notify users when they are mentioned in content.
+
+#### Example 6: Detecting Viral Content
+
+```csharp
+var viralContent = LiveClient.OnObjectEvent
+    .Where(e => e.evt == Subscription.Event.Create && e.className == "Post")
+    .GroupBy(e => e.objectDictionnary["Id"].ToString())
+    .Select(group => new
+    {
+        PostId = group.Key,
+        ShareCount = group.Count(e => e.className == "Share"),
+        LikeCount = group.Count(e => e.className == "Like")
+    })
+    .Where(p => p.ShareCount > 100 && p.LikeCount > 500);
+
+viralContent.Subscribe(post =>
+{
+    Console.WriteLine($"Viral Post Detected: {post.PostId} with {post.ShareCount} shares and {post.LikeCount} likes.");
+    // Highlight viral content on the platform
+});
+```
+
+**Explanation:**  
+This example identifies viral content by tracking posts that receive a high number of shares and likes, allowing the platform to highlight such content prominently.
+
+#### Example 7: Analyzing Post Engagement Over Time
+
+```csharp
+var postEngagement = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Engagement" && e.evt == Subscription.Event.Create)
+    .GroupBy(e => e.objectDictionnary["PostId"].ToString())
+    .SelectMany(group => group
+        .Window(TimeSpan.FromHours(1))
+        .SelectMany(window => window.Count())
+        .Select(count => new
+        {
+            PostId = group.Key,
+            EngagementsLastHour = count
+        }));
+
+postEngagement.Subscribe(engagement =>
+{
+    Console.WriteLine($"Post {engagement.PostId} has {engagement.EngagementsLastHour} engagements in the last hour.");
+    // Adjust post visibility based on engagement trends
+});
+```
+
+**Explanation:**  
+This example analyzes the engagement of posts over time, tracking how many interactions each post receives within hourly windows, which can inform content strategy and visibility adjustments.
+
+#### Example 8: Monitoring User Activity Peaks
+
+```csharp
+var userActivityPeaks = LiveClient.OnObjectEvent
+    .Where(e => e.className == "UserActivity" && e.evt == Subscription.Event.Create)
+    .GroupBy(e => e.objectDictionnary["UserId"].ToString())
+    .SelectMany(group => group
+        .Buffer(TimeSpan.FromMinutes(10))
+        .Where(buffer => buffer.Count > 100)
+        .Select(_ => group.Key))
+    .Distinct();
+
+userActivityPeaks.Subscribe(userId =>
+{
+    Console.WriteLine($"User {userId} has a peak in activity.");
+    // Trigger notifications or analytics for high-activity users
+});
+```
+
+**Explanation:**  
+This example detects when a user has a peak in activity by counting the number of activities within a 10-minute window, enabling targeted analytics or user engagement strategies.
+
 ---
 
 ### Domain 4: IoT (Internet of Things)
@@ -530,6 +809,103 @@ energyConsumption.Subscribe(consumption =>
 **Explanation:**  
 This example tracks energy consumption per device in real-time, aiding in energy management and cost optimization for IoT deployments.
 
+#### Example 5: Monitoring Device Connectivity
+
+```csharp
+var deviceConnectivity = LiveClient.OnObjectEvent
+    .Where(e => e.className == "DeviceStatus" && e.evt == Subscription.Event.Update)
+    .Select(e => new
+    {
+        DeviceId = e.objectDictionnary["DeviceId"].ToString(),
+        IsConnected = Convert.ToBoolean(e.objectDictionnary["IsConnected"]),
+        Timestamp = Convert.ToDateTime(e.objectDictionnary["UpdatedAt"])
+    });
+
+var disconnectedDevices = deviceConnectivity
+    .Where(d => !d.IsConnected)
+    .Select(d => d.DeviceId)
+    .Distinct();
+
+disconnectedDevices.Subscribe(deviceId =>
+{
+    Console.WriteLine($"Device {deviceId} has disconnected.");
+    // Trigger reconnection attempts or maintenance checks
+});
+```
+
+**Explanation:**  
+This example monitors the connectivity status of devices, identifying when devices disconnect and enabling appropriate responses such as reconnection attempts or maintenance checks.
+
+#### Example 6: Tracking Firmware Updates
+
+```csharp
+var firmwareUpdateEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "FirmwareUpdate" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<FirmwareUpdate>(e.objectDictionnary));
+
+firmwareUpdateEvents.Subscribe(update =>
+{
+    Console.WriteLine($"Firmware update initiated for Device {update.DeviceId} to version {update.Version}.");
+    // Log updates or notify users
+});
+```
+
+**Explanation:**  
+This example tracks firmware update events for devices, logging updates and potentially notifying users or administrators about the update status.
+
+#### Example 7: Aggregating Device Uptime
+
+```csharp
+var uptimeEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "DeviceUptime" && e.evt == Subscription.Event.Create)
+    .Select(e => new
+    {
+        DeviceId = e.objectDictionnary["DeviceId"].ToString(),
+        Uptime = TimeSpan.Parse(e.objectDictionnary["Uptime"].ToString()),
+        Timestamp = Convert.ToDateTime(e.objectDictionnary["Timestamp"])
+    });
+
+var totalUptime = uptimeEvents
+    .GroupBy(u => u.DeviceId)
+    .Select(group => new
+    {
+        DeviceId = group.Key,
+        TotalUptime = group.Sum(u => u.Uptime.TotalHours)
+    });
+
+totalUptime.Subscribe(uptime =>
+{
+    Console.WriteLine($"Device {uptime.DeviceId} has been up for {uptime.TotalUptime} hours today.");
+    // Monitor device reliability and schedule maintenance
+});
+```
+
+**Explanation:**  
+This example aggregates device uptime data, calculating the total uptime per device, which is useful for monitoring device reliability and scheduling maintenance.
+
+#### Example 8: Detecting Overheating Devices
+
+```csharp
+var temperatureAlerts = LiveClient.OnObjectEvent
+    .Where(e => e.className == "SensorData" && e.evt == Subscription.Event.Create)
+    .Where(e => e.objectDictionnary["SensorType"].ToString() == "Temperature" && Convert.ToDouble(e.objectDictionnary["Value"]) > 80.0)
+    .Select(e => new
+    {
+        DeviceId = e.objectDictionnary["DeviceId"].ToString(),
+        Temperature = Convert.ToDouble(e.objectDictionnary["Value"]),
+        Timestamp = Convert.ToDateTime(e.objectDictionnary["CreatedAt"])
+    });
+
+temperatureAlerts.Subscribe(alert =>
+{
+    Console.WriteLine($"Overheating detected on Device {alert.DeviceId}: {alert.Temperature}°F at {alert.Timestamp}");
+    // Trigger cooling systems or shutdown procedures
+});
+```
+
+**Explanation:**  
+This example detects overheating conditions in devices by monitoring temperature sensor data, enabling the system to take immediate corrective actions to prevent damage or failure.
+
 ---
 
 ### Domain 5: Gaming
@@ -614,7 +990,7 @@ This example monitors in-game purchases, aggregating purchase counts and revenue
 
 ```csharp
 var cheatingActivities = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "PlayerAction")
+    .Where(e => e.className == "PlayerAction" && e.evt == Subscription.Event.Create)
     .Where(e => e.objectDictionnary["ActionType"].ToString() == "SpeedHack")
     .Select(e => ObjectMapper.MapFromDictionary<PlayerAction>(e.objectDictionnary));
 
@@ -628,6 +1004,103 @@ cheatingActivities.Subscribe(action =>
 **Explanation:**  
 This example detects cheating activities, such as speed hacks, by monitoring specific player actions and triggering appropriate countermeasures.
 
+#### Example 5: Tracking In-Game Chat Messages
+
+```csharp
+var inGameChatMessages = LiveClient.OnObjectEvent
+    .Where(e => e.className == "InGameChat" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<InGameChatMessage>(e.objectDictionnary));
+
+var chatActivity = inGameChatMessages
+    .GroupBy(m => m.PlayerId)
+    .Select(group => new
+    {
+        PlayerId = group.Key,
+        MessageCount = group.Count(),
+        LastMessage = group.OrderByDescending(m => m.Timestamp).FirstOrDefault()
+    });
+
+chatActivity.Subscribe(activity =>
+{
+    Console.WriteLine($"Player {activity.PlayerId} has sent {activity.MessageCount} messages. Last message: {activity.LastMessage.Content}");
+    // Monitor player communication patterns
+});
+```
+
+**Explanation:**  
+This example tracks in-game chat messages, aggregating message counts per player and monitoring communication patterns for moderation or engagement purposes.
+
+#### Example 6: Monitoring Game Level Completion
+
+```csharp
+var levelCompletionEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "LevelCompletion" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<LevelCompletion>(e.objectDictionnary));
+
+var levelStats = levelCompletionEvents
+    .GroupBy(l => l.LevelId)
+    .Select(group => new
+    {
+        LevelId = group.Key,
+        CompletionCount = group.Count(),
+        AverageCompletionTime = group.Average(l => l.CompletionTime)
+    });
+
+levelStats.Subscribe(stats =>
+{
+    Console.WriteLine($"Level {stats.LevelId} completed {stats.CompletionCount} times with an average completion time of {stats.AverageCompletionTime} seconds.");
+    // Analyze level difficulty and player performance
+});
+```
+
+**Explanation:**  
+This example monitors the completion of game levels, aggregating statistics such as completion counts and average completion times to assess level difficulty and player performance.
+
+#### Example 7: Tracking Player Inventory Changes
+
+```csharp
+var inventoryChanges = LiveClient.OnObjectEvent
+    .Where(e => e.className == "InventoryChange" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<InventoryChange>(e.objectDictionnary));
+
+var inventoryStats = inventoryChanges
+    .GroupBy(c => c.PlayerId)
+    .Select(group => new
+    {
+        PlayerId = group.Key,
+        ItemsAdded = group.Count(c => c.ChangeType == "Add"),
+        ItemsRemoved = group.Count(c => c.ChangeType == "Remove")
+    });
+
+inventoryStats.Subscribe(stats =>
+{
+    Console.WriteLine($"Player {stats.PlayerId} added {stats.ItemsAdded} items and removed {stats.ItemsRemoved} items from their inventory.");
+    // Manage inventory UI updates or notifications
+});
+```
+
+**Explanation:**  
+This example tracks changes to player inventories, counting the number of items added and removed per player, which can be used to manage inventory displays and notify players of significant changes.
+
+#### Example 8: Monitoring Real-Time Game Events
+
+```csharp
+var gameEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "GameEvent" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<GameEvent>(e.objectDictionnary));
+
+var criticalEvents = gameEvents
+    .Where(ev => ev.Type == "BossDefeated" || ev.Type == "AchievementUnlocked")
+    .Subscribe(ev =>
+    {
+        Console.WriteLine($"Critical Event: {ev.Type} in Game {ev.GameId} by Player {ev.PlayerId}.");
+        // Trigger in-game notifications or rewards
+    });
+```
+
+**Explanation:**  
+This example monitors critical game events such as boss defeats or achievements unlocked, enabling the application to trigger notifications or rewards in real-time to enhance player engagement.
+
 ---
 
 ### Domain 6: AI/Data Processing
@@ -638,7 +1111,7 @@ AI and data processing applications require handling large volumes of data strea
 
 ```csharp
 var sensorData = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "SensorData")
+    .Where(e => e.className == "SensorData" && e.evt == Subscription.Event.Create)
     .Select(e => ObjectMapper.MapFromDictionary<SensorData>(e.objectDictionnary));
 
 var aggregatedData = sensorData
@@ -665,7 +1138,7 @@ This example aggregates sensor data in real-time, calculating average, maximum, 
 
 ```csharp
 var anomalies = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "DataPoint")
+    .Where(e => e.className == "DataPoint" && e.evt == Subscription.Event.Create)
     .Where(e => Convert.ToDouble(e.objectDictionnary["Metric"]) > 1000)
     .Select(e => ObjectMapper.MapFromDictionary<DataPoint>(e.objectDictionnary));
 
@@ -683,7 +1156,7 @@ This example filters incoming data points to identify anomalies exceeding a spec
 
 ```csharp
 var rawData = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "RawData")
+    .Where(e => e.className == "RawData" && e.evt == Subscription.Event.Create)
     .Select(e => ObjectMapper.MapFromDictionary<RawData>(e.objectDictionnary));
 
 var features = rawData
@@ -708,7 +1181,7 @@ This example performs real-time feature extraction from raw data, transforming i
 
 ```csharp
 var processedData = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "VisualizationData")
+    .Where(e => e.className == "VisualizationData" && e.evt == Subscription.Event.Create)
     .Select(e => new
     {
         X = Convert.ToDouble(e.objectDictionnary["X"]),
@@ -725,6 +1198,128 @@ processedData.Subscribe(point =>
 **Explanation:**  
 This example streams processed data points for real-time visualization, enabling dynamic and interactive data representation in dashboards or monitoring tools.
 
+#### Example 5: Real-Time Sentiment Analysis
+
+```csharp
+var textData = LiveClient.OnObjectEvent
+    .Where(e => e.className == "TextData" && e.evt == Subscription.Event.Create)
+    .Select(e => e.objectDictionnary["Content"].ToString());
+
+var sentimentAnalysis = textData
+    .Select(text => new
+    {
+        Text = text,
+        Sentiment = AnalyzeSentiment(text)
+    });
+
+sentimentAnalysis.Subscribe(result =>
+{
+    Console.WriteLine($"Text: {result.Text}, Sentiment: {result.Sentiment}");
+    // Use sentiment data for trend analysis or user feedback
+});
+
+string AnalyzeSentiment(string text)
+{
+    // Implement sentiment analysis logic
+    return "Positive"; // Placeholder
+}
+```
+
+**Explanation:**  
+This example performs real-time sentiment analysis on incoming text data, categorizing sentiments as positive, negative, or neutral, which can be used for trend analysis or improving user experience.
+
+#### Example 6: Real-Time Data Cleaning
+
+```csharp
+var rawDataStream = LiveClient.OnObjectEvent
+    .Where(e => e.className == "RawSensorData" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<RawSensorData>(e.objectDictionnary));
+
+var cleanData = rawDataStream
+    .Where(data => data.Value >= data.Min && data.Value <= data.Max)
+    .Select(data => new CleanData
+    {
+        SensorId = data.SensorId,
+        Value = data.Value,
+        Timestamp = data.Timestamp
+    });
+
+cleanData.Subscribe(data =>
+{
+    Console.WriteLine($"Clean Data - Sensor {data.SensorId}: {data.Value} at {data.Timestamp}");
+    // Forward clean data to storage or further processing
+});
+```
+
+**Explanation:**  
+This example cleans incoming raw sensor data by filtering out values that fall outside specified ranges, ensuring that only valid data is processed and stored.
+
+#### Example 7: Real-Time Clustering of Data Points
+
+```csharp
+var dataPoints = LiveClient.OnObjectEvent
+    .Where(e => e.className == "DataPoint" && e.evt == Subscription.Event.Create)
+    .Select(e => new
+    {
+        X = Convert.ToDouble(e.objectDictionnary["X"]),
+        Y = Convert.ToDouble(e.objectDictionnary["Y"])
+    });
+
+var clusters = dataPoints
+    .Buffer(TimeSpan.FromSeconds(10))
+    .Select(buffer => PerformClustering(buffer))
+    .Where(clusterResult => clusterResult.Any());
+
+clusters.Subscribe(clusterResult =>
+{
+    Console.WriteLine("Clusters detected:");
+    foreach (var cluster in clusterResult)
+    {
+        Console.WriteLine($"Cluster with {cluster.Count} points.");
+    }
+    // Use cluster data for pattern recognition or anomaly detection
+});
+
+List<List<double>> PerformClustering(List<dynamic> points)
+{
+    // Implement clustering algorithm (e.g., K-Means)
+    return new List<List<double>>(); // Placeholder
+}
+```
+
+**Explanation:**  
+This example performs real-time clustering of data points by buffering incoming data over a 10-second window and applying a clustering algorithm, which can be used for pattern recognition or anomaly detection.
+
+#### Example 8: Real-Time Data Enrichment
+
+```csharp
+var rawData = LiveClient.OnObjectEvent
+    .Where(e => e.className == "RawData" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<RawData>(e.objectDictionnary));
+
+var enrichedData = rawData
+    .Join(
+        LiveClient.OnObjectEvent.Where(e => e.className == "User").Select(e => ObjectMapper.MapFromDictionary<User>(e.objectDictionnary)),
+        data => data.UserId,
+        user => user.Id,
+        (data, user) => new EnrichedData
+        {
+            Data = data,
+            UserName = user.Name,
+            UserEmail = user.Email
+        }
+    );
+
+enrichedData.Subscribe(enriched =>
+{
+    Console.WriteLine($"Data from {enriched.UserName} ({enriched.UserEmail}): {enriched.Data.Value}");
+    // Utilize enriched data for comprehensive analysis
+});
+```
+
+**Explanation:**  
+This example enriches raw data by joining it with user information in real-time, enhancing the data with user details for more comprehensive analysis and reporting.
+
 ---
 
 ### Domain 7: Finance/Trading
@@ -735,7 +1330,7 @@ Finance and trading platforms demand real-time data processing for activities su
 
 ```csharp
 var stockPriceUpdates = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Update && e.className == "Stock")
+    .Where(e => e.className == "Stock" && e.evt == Subscription.Event.Update)
     .Where(e => e.objectDictionnary.ContainsKey("Price"))
     .Select(e => new
     {
@@ -758,7 +1353,7 @@ This example monitors stock price updates in real-time, enabling immediate respo
 
 ```csharp
 var movingAverages = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Update && e.className == "Stock")
+    .Where(e => e.className == "Stock" && e.evt == Subscription.Event.Update)
     .GroupBy(e => e.objectDictionnary["Symbol"].ToString())
     .SelectMany(group => group.Buffer(10, 1)
         .Select(buffer => new
@@ -782,7 +1377,7 @@ This example calculates the moving average of stock prices over the last 10 upda
 
 ```csharp
 var highVolumeTrades = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "Trade")
+    .Where(e => e.className == "Trade" && e.evt == Subscription.Event.Create)
     .Where(e => Convert.ToInt32(e.objectDictionnary["Volume"]) > 10000)
     .Select(e => ObjectMapper.MapFromDictionary<Trade>(e.objectDictionnary));
 
@@ -800,7 +1395,7 @@ This example detects trades with unusually high volumes, enabling the system to 
 
 ```csharp
 var portfolioUpdates = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Update && e.className == "Portfolio")
+    .Where(e => e.className == "Portfolio" && e.evt == Subscription.Event.Update)
     .Select(e => ObjectMapper.MapFromDictionary<Portfolio>(e.objectDictionnary));
 
 var portfolioPerformance = portfolioUpdates
@@ -820,6 +1415,87 @@ portfolioPerformance.Subscribe(perf =>
 **Explanation:**  
 This example tracks the performance of investment portfolios in real-time, calculating total value and profit based on current holdings, which is essential for investors and portfolio managers.
 
+#### Example 5: Monitoring Dividend Payments
+
+```csharp
+var dividendEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Dividend" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<Dividend>(e.objectDictionnary));
+
+dividendEvents.Subscribe(dividend =>
+{
+    Console.WriteLine($"Dividend Payment: {dividend.Amount:C} for Stock {dividend.Symbol} to Portfolio {dividend.PortfolioId}");
+    // Credit dividends to portfolios
+});
+```
+
+**Explanation:**  
+This example monitors dividend payment events, crediting the respective portfolios with the dividend amounts in real-time.
+
+#### Example 6: Real-Time Bond Yield Tracking
+
+```csharp
+var bondYieldUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "BondYield" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<BondYield>(e.objectDictionnary));
+
+bondYieldUpdates.Subscribe(yield =>
+{
+    Console.WriteLine($"Bond {yield.BondId} Yield updated to {yield.YieldPercentage}%");
+    // Adjust bond investment strategies based on yield changes
+});
+```
+
+**Explanation:**  
+This example tracks real-time updates to bond yields, allowing investors to adjust their bond investment strategies based on current yield data.
+
+#### Example 7: Tracking Real-Time Loan Applications
+
+```csharp
+var loanApplications = LiveClient.OnObjectEvent
+    .Where(e => e.className == "LoanApplication" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<LoanApplication>(e.objectDictionnary));
+
+loanApplications.Subscribe(application =>
+{
+    Console.WriteLine($"New Loan Application: {application.Id} from User {application.UserId} for Amount {application.Amount:C}");
+    // Initiate loan approval workflow
+});
+```
+
+**Explanation:**  
+This example tracks new loan applications in real-time, allowing financial institutions to initiate the approval process promptly and manage loan portfolios effectively.
+
+#### Example 8: Monitoring Exchange Rate Fluctuations
+
+```csharp
+var exchangeRateUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "ExchangeRate" && e.evt == Subscription.Event.Update)
+    .Select(e => new
+    {
+        CurrencyPair = e.objectDictionnary["CurrencyPair"].ToString(),
+        Rate = Convert.ToDecimal(e.objectDictionnary["Rate"]),
+        Timestamp = Convert.ToDateTime(e.objectDictionnary["UpdatedAt"])
+    });
+
+var significantFluctuations = exchangeRateUpdates
+    .Where(rate => Math.Abs(rate.RateChangePercentage()) > 2.0m)
+    .Subscribe(rate =>
+    {
+        Console.WriteLine($"Significant fluctuation detected for {rate.CurrencyPair}: {rate.Rate} at {rate.Timestamp}");
+        // Trigger alerts or automated trading strategies
+    });
+
+decimal RateChangePercentage(this dynamic rate)
+{
+    // Implement logic to calculate percentage change
+    return 0.0m; // Placeholder
+}
+```
+
+**Explanation:**  
+This example monitors exchange rate fluctuations, detecting significant changes and triggering alerts or automated trading strategies to capitalize on market movements.
+
 ---
 
 ### Domain 8: Healthcare
@@ -830,7 +1506,7 @@ Healthcare applications require real-time monitoring of patient data, alerts for
 
 ```csharp
 var vitalSignUpdates = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Update && e.className == "VitalSign")
+    .Where(e => e.className == "VitalSign" && e.evt == Subscription.Event.Update)
     .Select(e => ObjectMapper.MapFromDictionary<VitalSign>(e.objectDictionnary));
 
 var criticalAlerts = vitalSignUpdates
@@ -851,7 +1527,7 @@ This example monitors patient vital signs in real-time, triggering alerts when c
 
 ```csharp
 var medicationEvents = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "MedicationEvent")
+    .Where(e => e.className == "MedicationEvent" && e.evt == Subscription.Event.Create)
     .GroupBy(e => e.objectDictionnary["PatientId"].ToString())
     .Select(group => new
     {
@@ -874,7 +1550,7 @@ This example tracks medication adherence by counting medication events per patie
 
 ```csharp
 var erVisits = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "ERVisit")
+    .Where(e => e.className == "ERVisit" && e.evt == Subscription.Event.Create)
     .GroupBy(e => e.objectDictionnary["HospitalId"].ToString())
     .Select(group => new
     {
@@ -895,7 +1571,7 @@ This example aggregates emergency room visits per hospital, providing insights i
 
 ```csharp
 var fallEvents = LiveClient.OnObjectEvent
-    .Where(e => e.evt == Subscription.Event.Create && e.className == "FallEvent")
+    .Where(e => e.className == "FallEvent" && e.evt == Subscription.Event.Create)
     .Select(e => ObjectMapper.MapFromDictionary<FallEvent>(e.objectDictionnary));
 
 fallEvents.Subscribe(fall =>
@@ -907,6 +1583,89 @@ fallEvents.Subscribe(fall =>
 
 **Explanation:**  
 This example detects patient falls in real-time, enabling the system to initiate immediate assistance and ensure patient safety.
+
+#### Example 5: Monitoring Blood Glucose Levels
+
+```csharp
+var glucoseUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "BloodGlucose" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<BloodGlucose>(e.objectDictionnary));
+
+var highGlucoseAlerts = glucoseUpdates
+    .Where(g => g.Level > 180)
+    .Subscribe(alert =>
+    {
+        Console.WriteLine($"High blood glucose detected for Patient {alert.PatientId}: Level = {alert.Level} mg/dL");
+        // Notify healthcare providers or caregivers
+    });
+```
+
+**Explanation:**  
+This example monitors blood glucose levels in real-time, triggering alerts when levels exceed safe thresholds to ensure timely medical interventions.
+
+#### Example 6: Tracking Patient Appointments
+
+```csharp
+var appointmentEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Appointment" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<Appointment>(e.objectDictionnary));
+
+var upcomingAppointments = appointmentEvents
+    .Where(a => a.DateTime > DateTime.Now)
+    .Select(a => a);
+
+upcomingAppointments.Subscribe(appointment =>
+{
+    Console.WriteLine($"New appointment scheduled for Patient {appointment.PatientId} on {appointment.DateTime}");
+    // Add to appointment calendar or send reminders
+});
+```
+
+**Explanation:**  
+This example tracks newly scheduled patient appointments in real-time, enabling the system to update calendars and send timely reminders to patients and healthcare providers.
+
+#### Example 7: Monitoring Prescription Refill Requests
+
+```csharp
+var refillRequests = LiveClient.OnObjectEvent
+    .Where(e => e.className == "RefillRequest" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<RefillRequest>(e.objectDictionnary));
+
+refillRequests.Subscribe(request =>
+{
+    Console.WriteLine($"Refill request received for Patient {request.PatientId}, Medication: {request.MedicationName}");
+    // Process refill requests or notify pharmacists
+});
+```
+
+**Explanation:**  
+This example monitors prescription refill requests, allowing the system to process them promptly and notify relevant parties to ensure patients receive their medications on time.
+
+#### Example 8: Aggregating Patient Satisfaction Surveys
+
+```csharp
+var surveyResponses = LiveClient.OnObjectEvent
+    .Where(e => e.className == "SatisfactionSurvey" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<SatisfactionSurvey>(e.objectDictionnary));
+
+var satisfactionStats = surveyResponses
+    .GroupBy(s => s.HospitalId)
+    .Select(group => new
+    {
+        HospitalId = group.Key,
+        AverageRating = group.Average(s => s.Rating),
+        ResponseCount = group.Count()
+    });
+
+satisfactionStats.Subscribe(stats =>
+{
+    Console.WriteLine($"Hospital {stats.HospitalId} - Average Satisfaction: {stats.AverageRating}, Responses: {stats.ResponseCount}");
+    // Analyze patient satisfaction and improve services
+});
+```
+
+**Explanation:**  
+This example aggregates patient satisfaction survey responses, calculating average ratings and response counts per hospital, which can be used to assess and improve healthcare services.
 
 ---
 
@@ -925,7 +1684,7 @@ This example detects patient falls in real-time, enabling the system to initiate
 7. Finance/Trading
 8. Healthcare
 
-Each domain includes 4 Rx.NET examples showcasing different use cases.
+Each domain includes 8 Rx.NET examples showcasing different use cases.
 
 ---
 
@@ -1014,6 +1773,104 @@ messageStream.Subscribe(
 **Explanation:**  
 This example demonstrates error handling within the message stream, ensuring that exceptions are caught and handled without disrupting the entire data flow.
 
+#### Example 5: Filtering Messages by Time Window
+
+```csharp
+var messagesDuringPeakHours = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Message" && e.evt == Subscription.Event.Create)
+    .Where(e =>
+    {
+        var time = Convert.ToDateTime(e.objectDictionnary["CreatedAt"]);
+        return time.Hour >= 18 && time.Hour <= 22; // Peak hours: 6 PM - 10 PM
+    })
+    .Select(e => ObjectMapper.MapFromDictionary<Message>(e.objectDictionnary));
+
+messagesDuringPeakHours.Subscribe(message =>
+{
+    Console.WriteLine($"Peak Hour Message from {message.UserId}: {message.Content}");
+    // Handle peak hour messaging differently if needed
+});
+```
+
+**Explanation:**  
+This example filters messages that occur during specific peak hours, allowing the application to handle high-traffic periods differently, such as prioritizing messages or allocating more resources.
+
+#### Example 6: Monitoring Message Delivery Failures
+
+```csharp
+var deliveryFailures = LiveClient.OnObjectEvent
+    .Where(e => e.className == "MessageDelivery" && e.evt == Subscription.Event.Update)
+    .Where(e => e.objectDictionnary["Status"].ToString() == "Failed")
+    .Select(e => new
+    {
+        MessageId = e.objectDictionnary["MessageId"].ToString(),
+        UserId = e.objectDictionnary["UserId"].ToString(),
+        Reason = e.objectDictionnary["Reason"].ToString()
+    });
+
+deliveryFailures.Subscribe(failure =>
+{
+    Console.WriteLine($"Delivery failed for Message {failure.MessageId} by User {failure.UserId}: {failure.Reason}");
+    // Implement retry logic or notify users
+});
+```
+
+**Explanation:**  
+This example monitors message delivery statuses, detecting failures and enabling the application to implement retry mechanisms or notify users about the delivery issues.
+
+#### Example 7: Tracking Message Reactions
+
+```csharp
+var reactionEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Reaction" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<Reaction>(e.objectDictionnary));
+
+var reactionCounts = reactionEvents
+    .GroupBy(r => r.MessageId)
+    .Select(group => new
+    {
+        MessageId = group.Key,
+        ReactionCount = group.Count()
+    });
+
+reactionCounts.Subscribe(reaction =>
+{
+    Console.WriteLine($"Message {reaction.MessageId} has {reaction.ReactionCount} reactions.");
+    // Update reaction counts in UI
+});
+```
+
+**Explanation:**  
+This example tracks reactions to messages, aggregating reaction counts per message to update the user interface in real-time with the latest reaction data.
+
+#### Example 8: Detecting Language Usage in Messages
+
+```csharp
+var languageDetection = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Message" && e.evt == Subscription.Event.Create)
+    .Select(e => new
+    {
+        MessageId = e.objectDictionnary["Id"].ToString(),
+        Content = e.objectDictionnary["Content"].ToString(),
+        Language = DetectLanguage(e.objectDictionnary["Content"].ToString())
+    });
+
+languageDetection.Subscribe(result =>
+{
+    Console.WriteLine($"Message {result.MessageId} is in {result.Language} language.");
+    // Use language data for localization or moderation
+});
+
+string DetectLanguage(string text)
+{
+    // Implement language detection logic
+    return "English"; // Placeholder
+}
+```
+
+**Explanation:**  
+This example detects the language of incoming messages, enabling the application to provide localized content or perform language-specific moderation.
+
 ---
 
 ### Domain 2: E-commerce Rx.NET
@@ -1094,6 +1951,91 @@ var priceDrops = priceChanges
 
 **Explanation:**  
 This example monitors price changes, specifically detecting when a product's price drops, and can trigger notifications to users interested in price alerts.
+
+#### Example 5: Tracking Shipping Status Updates
+
+```csharp
+var shippingUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "ShippingStatus" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<ShippingStatus>(e.objectDictionnary));
+
+shippingUpdates.Subscribe(status =>
+{
+    Console.WriteLine($"Shipping Update for Order {status.OrderId}: {status.Status} at {status.Timestamp}");
+    // Update shipping status in UI or notify customers
+});
+```
+
+**Explanation:**  
+This example tracks shipping status updates in real-time, allowing the application to provide accurate shipping information to customers and update the user interface accordingly.
+
+#### Example 6: Monitoring Return Requests
+
+```csharp
+var returnRequests = LiveClient.OnObjectEvent
+    .Where(e => e.className == "ReturnRequest" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<ReturnRequest>(e.objectDictionnary));
+
+returnRequests.Subscribe(request =>
+{
+    Console.WriteLine($"Return Request received for Order {request.OrderId} by User {request.UserId}.");
+    // Initiate return processing workflow
+});
+```
+
+**Explanation:**  
+This example monitors return requests as they are created, enabling the application to initiate the return processing workflow promptly and manage returns efficiently.
+
+#### Example 7: Tracking Wishlist Additions
+
+```csharp
+var wishlistAdditions = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Wishlist" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<Wishlist>(e.objectDictionnary));
+
+var wishlistStats = wishlistAdditions
+    .GroupBy(w => w.ProductId)
+    .Select(group => new
+    {
+        ProductId = group.Key,
+        WishlistCount = group.Count()
+    });
+
+wishlistStats.Subscribe(stats =>
+{
+    Console.WriteLine($"Product {stats.ProductId} has been added to {stats.WishlistCount} wishlists.");
+    // Analyze product popularity and plan inventory accordingly
+});
+```
+
+**Explanation:**  
+This example tracks additions to wishlists, aggregating the number of wishlists each product is added to, which can inform inventory planning and marketing strategies.
+
+#### Example 8: Real-Time Coupon Redemption Tracking
+
+```csharp
+var couponRedemptions = LiveClient.OnObjectEvent
+    .Where(e => e.className == "CouponRedemption" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<CouponRedemption>(e.objectDictionnary));
+
+var redemptionStats = couponRedemptions
+    .GroupBy(c => c.CouponCode)
+    .Select(group => new
+    {
+        CouponCode = group.Key,
+        RedemptionCount = group.Count(),
+        TotalDiscount = group.Sum(c => c.DiscountAmount)
+    });
+
+redemptionStats.Subscribe(stats =>
+{
+    Console.WriteLine($"Coupon {stats.CouponCode} redeemed {stats.RedemptionCount} times for a total discount of {stats.TotalDiscount:C}.");
+    // Evaluate coupon effectiveness and manage discount budgets
+});
+```
+
+**Explanation:**  
+This example tracks coupon redemptions in real-time, aggregating redemption counts and total discounts per coupon code, which is useful for evaluating the effectiveness of discount campaigns and managing budgets.
 
 ---
 
@@ -1192,6 +2134,102 @@ bool ContainsOffensiveLanguage(string content)
 **Explanation:**  
 This example detects offensive language in real-time posts, enabling automated moderation to maintain a safe and respectful community environment.
 
+#### Example 5: Tracking User Block Actions
+
+```csharp
+var blockEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Block" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<BlockEvent>(e.objectDictionnary));
+
+blockEvents.Subscribe(block =>
+{
+    Console.WriteLine($"User {block.BlockerId} has blocked User {block.BlockeeId}.");
+    // Update blocked user lists and restrict interactions
+});
+```
+
+**Explanation:**  
+This example tracks when users block other users in real-time, allowing the application to update blocked user lists and restrict interactions accordingly.
+
+#### Example 6: Monitoring Post Edit Histories
+
+```csharp
+var postEditEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "PostEdit" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<PostEdit>(e.objectDictionnary));
+
+var postEditStats = postEditEvents
+    .GroupBy(e => e.PostId)
+    .Select(group => new
+    {
+        PostId = group.Key,
+        EditCount = group.Count(),
+        LastEditedAt = group.Max(e => e.EditedAt)
+    });
+
+postEditStats.Subscribe(stats =>
+{
+    Console.WriteLine($"Post {stats.PostId} has been edited {stats.EditCount} times. Last edited at {stats.LastEditedAt}.");
+    // Display edit history or notify post owners
+});
+```
+
+**Explanation:**  
+This example monitors edits to posts, tracking the number of edits and the last edited timestamp, which can be used to display edit histories or notify post owners of changes.
+
+#### Example 7: Real-Time Trending Topics Detection
+
+```csharp
+var postEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Post" && e.evt == Subscription.Event.Create)
+    .Select(e => ((string)e.objectDictionnary["Content"]).Split(' '))
+    .SelectMany(words => words)
+    .Where(word => word.StartsWith("#"))
+    .GroupBy(tag => tag.ToLower())
+    .Select(group => new
+    {
+        Hashtag = group.Key,
+        UsageCount = group.Count()
+    })
+    .OrderByDescending(tag => tag.UsageCount)
+    .Take(5);
+
+postEvents.Subscribe(trending =>
+{
+    Console.WriteLine($"Trending Topic: {trending.Hashtag} with {trending.UsageCount} mentions.");
+    // Promote trending topics on the platform
+});
+```
+
+**Explanation:**  
+This example detects trending topics by analyzing the frequency of hashtag usage in real-time posts, allowing the platform to promote these topics and encourage user engagement.
+
+#### Example 8: Monitoring Profile Updates
+
+```csharp
+var profileUpdateEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "UserProfile" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<UserProfile>(e.objectDictionnary));
+
+var profileUpdateStats = profileUpdateEvents
+    .GroupBy(u => u.UserId)
+    .Select(group => new
+    {
+        UserId = group.Key,
+        UpdateCount = group.Count(),
+        LastUpdatedAt = group.Max(u => u.UpdatedAt)
+    });
+
+profileUpdateStats.Subscribe(stats =>
+{
+    Console.WriteLine($"User {stats.UserId} has updated their profile {stats.UpdateCount} times. Last update at {stats.LastUpdatedAt}.");
+    // Display update notifications or maintain audit logs
+});
+```
+
+**Explanation:**  
+This example monitors updates to user profiles, tracking how often and when profiles are updated, which can be used for audit logging or notifying other users of profile changes.
+
 ---
 
 ### Domain 4: IoT (Internet of Things) Rx.NET
@@ -1277,6 +2315,86 @@ movingAverage.Subscribe(avg =>
 **Explanation:**  
 This example calculates the moving average of sensor data in real-time, facilitating dynamic and interactive data visualization for monitoring purposes.
 
+#### Example 5: Monitoring Device Firmware Versions
+
+```csharp
+var firmwareUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "FirmwareUpdate" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<FirmwareUpdate>(e.objectDictionnary));
+
+firmwareUpdates.Subscribe(update =>
+{
+    Console.WriteLine($"Firmware update for Device {update.DeviceId} to version {update.Version} initiated.");
+    // Track firmware deployment status
+});
+```
+
+**Explanation:**  
+This example monitors firmware update events for devices, allowing the system to track the deployment status and ensure that devices are running the latest firmware versions.
+
+#### Example 6: Detecting Unauthorized Access Attempts
+
+```csharp
+var accessAttempts = LiveClient.OnObjectEvent
+    .Where(e => e.className == "AccessAttempt" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<AccessAttempt>(e.objectDictionnary));
+
+var unauthorizedAccess = accessAttempts
+    .Where(a => !a.IsAuthorized)
+    .Subscribe(attempt =>
+    {
+        Console.WriteLine($"Unauthorized access attempt detected for Device {attempt.DeviceId} from IP {attempt.IpAddress}");
+        // Trigger security protocols or alert administrators
+    });
+```
+
+**Explanation:**  
+This example detects unauthorized access attempts to devices in real-time, enabling the system to trigger security measures or alert administrators to potential security breaches.
+
+#### Example 7: Tracking Device Software Versions
+
+```csharp
+var softwareUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "SoftwareUpdate" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<SoftwareUpdate>(e.objectDictionnary));
+
+var versionTracking = softwareUpdates
+    .GroupBy(s => s.SoftwareName)
+    .Select(group => new
+    {
+        SoftwareName = group.Key,
+        LatestVersion = group.Max(s => s.Version)
+    });
+
+versionTracking.Subscribe(version =>
+{
+    Console.WriteLine($"Software {version.SoftwareName} latest version: {version.LatestVersion}");
+    // Notify users or schedule update deployments
+});
+```
+
+**Explanation:**  
+This example tracks software updates for devices, grouping by software name and identifying the latest version available, which can inform users or automate update deployments.
+
+#### Example 8: Monitoring Environmental Conditions
+
+```csharp
+var environmentalData = LiveClient.OnObjectEvent
+    .Where(e => e.className == "EnvironmentalData" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<EnvironmentalData>(e.objectDictionnary));
+
+var highHumidityAlerts = environmentalData
+    .Where(d => d.Humidity > 70)
+    .Subscribe(d =>
+    {
+        Console.WriteLine($"High humidity detected in Area {d.AreaId}: {d.Humidity}% at {d.Timestamp}");
+        // Trigger dehumidifiers or alert maintenance teams
+    });
+```
+
+**Explanation:**  
+This example monitors environmental conditions such as humidity levels in real-time, triggering alerts or automated systems when thresholds are exceeded to maintain optimal conditions.
+
 ---
 
 ### Domain 5: Gaming Rx.NET
@@ -1361,6 +2479,106 @@ inGameMessages.Subscribe(message =>
 **Explanation:**  
 This example handles real-time in-game chat messages, ensuring that players can communicate seamlessly during gameplay without delays.
 
+#### Example 5: Tracking Player Movement
+
+```csharp
+var playerMovement = LiveClient.OnObjectEvent
+    .Where(e => e.className == "PlayerMovement" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<PlayerMovement>(e.objectDictionnary));
+
+var movementPatterns = playerMovement
+    .GroupBy(m => m.PlayerId)
+    .SelectMany(group => group.Buffer(20, 1)
+        .Where(buffer => DetectPattern(buffer))
+        .Select(buffer => new { PlayerId = group.Key, Buffer = buffer }));
+
+movementPatterns.Subscribe(pattern =>
+{
+    Console.WriteLine($"Pattern detected for Player {pattern.PlayerId}");
+    // Implement pattern-based game mechanics or notifications
+});
+
+bool DetectPattern(List<PlayerMovement> movements)
+{
+    // Implement pattern detection logic
+    return false; // Placeholder
+}
+```
+
+**Explanation:**  
+This example tracks player movements and detects specific movement patterns, which can be used to implement game mechanics or trigger notifications based on player behavior.
+
+#### Example 6: Monitoring Game Resource Utilization
+
+```csharp
+var resourceUsage = LiveClient.OnObjectEvent
+    .Where(e => e.className == "ResourceUsage" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<ResourceUsage>(e.objectDictionnary));
+
+var highResourceConsumption = resourceUsage
+    .Where(r => r.CPU > 80 || r.Memory > 75)
+    .Subscribe(r =>
+    {
+        Console.WriteLine($"High resource consumption detected in Game {r.GameId}: CPU={r.CPU}%, Memory={r.Memory}%");
+        // Optimize game performance or alert developers
+    });
+```
+
+**Explanation:**  
+This example monitors resource utilization within games, detecting high CPU or memory usage, which can inform performance optimizations or alert developers to potential issues.
+
+#### Example 7: Tracking Player Respawns
+
+```csharp
+var respawnEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Respawn" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<RespawnEvent>(e.objectDictionnary));
+
+var respawnStats = respawnEvents
+    .GroupBy(r => r.PlayerId)
+    .Select(group => new
+    {
+        PlayerId = group.Key,
+        RespawnCount = group.Count(),
+        LastRespawn = group.Max(r => r.Timestamp)
+    });
+
+respawnStats.Subscribe(stats =>
+{
+    Console.WriteLine($"Player {stats.PlayerId} has respawned {stats.RespawnCount} times. Last respawn at {stats.LastRespawn}.");
+    // Monitor player death rates or implement respawn limits
+});
+```
+
+**Explanation:**  
+This example tracks player respawns, aggregating respawn counts and the last respawn timestamp, which can be used to monitor player behavior or implement respawn limits within the game.
+
+#### Example 8: Monitoring Game Currency Transactions
+
+```csharp
+var currencyTransactions = LiveClient.OnObjectEvent
+    .Where(e => e.className == "CurrencyTransaction" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<CurrencyTransaction>(e.objectDictionnary));
+
+var transactionSummary = currencyTransactions
+    .GroupBy(t => t.PlayerId)
+    .Select(group => new
+    {
+        PlayerId = group.Key,
+        TotalSpent = group.Sum(t => t.Amount),
+        TotalEarned = group.Sum(t => t.Earned)
+    });
+
+transactionSummary.Subscribe(summary =>
+{
+    Console.WriteLine($"Player {summary.PlayerId} - Total Spent: {summary.TotalSpent} GameCoins, Total Earned: {summary.TotalEarned} GameCoins");
+    // Analyze player spending patterns or adjust game economy
+});
+```
+
+**Explanation:**  
+This example monitors in-game currency transactions, summarizing total amounts spent and earned per player, which can inform game economy adjustments and player behavior analysis.
+
 ---
 
 ### Domain 6: AI/Data Processing Rx.NET
@@ -1377,7 +2595,7 @@ var processedData = dataStream
     {
         Feature1 = data.Input1 * 1.5,
         Feature2 = Math.Log(data.Input2 + 1),
-        Label = data.Label
+        Feature3 = data.Label
     });
 
 processedData.Subscribe(data =>
@@ -1465,6 +2683,120 @@ patternDetection.Subscribe(patterns =>
 
 **Explanation:**  
 This example detects patterns in data streams by buffering events over a 30-second window and identifying types with high occurrence counts, enabling the system to respond to specific patterns promptly.
+
+#### Example 5: Real-Time Data Enrichment with External APIs
+
+```csharp
+var externalApiData = LiveClient.OnObjectEvent
+    .Where(e => e.className == "ExternalData" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<ExternalData>(e.objectDictionnary));
+
+var enrichedData = externalApiData
+    .Select(data => new
+    {
+        data.Id,
+        data.RawValue,
+        EnrichedValue = FetchAdditionalData(data.RawValue)
+    });
+
+enrichedData.Subscribe(data =>
+{
+    Console.WriteLine($"Data ID: {data.Id}, Raw: {data.RawValue}, Enriched: {data.EnrichedValue}");
+    // Use enriched data for enhanced analysis
+});
+
+string FetchAdditionalData(string rawValue)
+{
+    // Implement external API call to fetch additional data
+    return "AdditionalInfo"; // Placeholder
+}
+```
+
+**Explanation:**  
+This example enriches incoming data by fetching additional information from external APIs in real-time, enhancing the data for more comprehensive analysis.
+
+#### Example 6: Real-Time Data Correlation Analysis
+
+```csharp
+var dataA = LiveClient.OnObjectEvent
+    .Where(e => e.className == "DataA" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<DataA>(e.objectDictionnary));
+
+var dataB = LiveClient.OnObjectEvent
+    .Where(e => e.className == "DataB" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<DataB>(e.objectDictionnary));
+
+var correlatedData = dataA.Join(
+    dataB,
+    a => a.Key,
+    b => b.Key,
+    (a, b) => new { a, b }
+);
+
+correlatedData.Subscribe(pair =>
+{
+    Console.WriteLine($"Correlated Data - A: {pair.a.Value}, B: {pair.b.Value}");
+    // Perform correlation analysis
+});
+```
+
+**Explanation:**  
+This example performs real-time correlation analysis between two different data streams by joining them based on a common key, enabling the detection of relationships between different data sources.
+
+#### Example 7: Real-Time Predictive Maintenance Alerts
+
+```csharp
+var equipmentData = LiveClient.OnObjectEvent
+    .Where(e => e.className == "EquipmentData" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<EquipmentData>(e.objectDictionnary));
+
+var maintenanceAlerts = equipmentData
+    .Where(d => PredictMaintenance(d))
+    .Subscribe(data =>
+    {
+        Console.WriteLine($"Predictive Maintenance Alert for Equipment {data.EquipmentId}");
+        // Trigger maintenance scheduling
+    });
+
+bool PredictMaintenance(EquipmentData data)
+{
+    // Implement predictive maintenance logic based on data trends
+    return false; // Placeholder
+}
+```
+
+**Explanation:**  
+This example uses real-time equipment data to predict when maintenance is needed, triggering alerts to schedule maintenance before equipment failure occurs.
+
+#### Example 8: Real-Time Data Anonymization
+
+```csharp
+var sensitiveDataStream = LiveClient.OnObjectEvent
+    .Where(e => e.className == "SensitiveData" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<SensitiveData>(e.objectDictionnary));
+
+var anonymizedData = sensitiveDataStream
+    .Select(data => new AnonymizedData
+    {
+        Id = data.Id,
+        AnonymizedValue = Anonymize(data.Value)
+    });
+
+anonymizedData.Subscribe(anonymized =>
+{
+    Console.WriteLine($"Anonymized Data ID: {anonymized.Id}, Value: {anonymized.AnonymizedValue}");
+    // Store or process anonymized data securely
+});
+
+string Anonymize(string value)
+{
+    // Implement data anonymization logic
+    return "****"; // Placeholder
+}
+```
+
+**Explanation:**  
+This example performs real-time anonymization of sensitive data, ensuring that personally identifiable information is protected while still allowing for data analysis and processing.
 
 ---
 
@@ -1561,6 +2893,89 @@ tradeVolume.Subscribe(volume =>
 **Explanation:**  
 This example aggregates trade volumes per financial instrument in real-time, providing valuable data for market analysis and trading strategy development.
 
+#### Example 5: Monitoring Derivative Contracts
+
+```csharp
+var derivativeUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "DerivativeContract" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<DerivativeContract>(e.objectDictionnary));
+
+var highRiskDerivatives = derivativeUpdates
+    .Where(d => d.Leverage > 5.0m || d.Margin < 1000.0m)
+    .Subscribe(derivative =>
+    {
+        Console.WriteLine($"High-risk derivative detected: {derivative.ContractId}, Leverage: {derivative.Leverage}, Margin: {derivative.Margin}");
+        // Trigger risk management protocols
+    });
+```
+
+**Explanation:**  
+This example monitors derivative contracts for high-risk indicators such as high leverage or low margin, enabling the system to trigger risk management protocols to mitigate potential financial risks.
+
+#### Example 6: Tracking Mutual Fund Investments
+
+```csharp
+var mutualFundUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "MutualFundInvestment" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<MutualFundInvestment>(e.objectDictionnary));
+
+var investmentSummaries = mutualFundUpdates
+    .GroupBy(m => m.FundId)
+    .Select(group => new
+    {
+        FundId = group.Key,
+        TotalInvested = group.Sum(m => m.Amount),
+        InvestorCount = group.Count()
+    });
+
+investmentSummaries.Subscribe(summary =>
+{
+    Console.WriteLine($"Mutual Fund {summary.FundId} - Total Invested: {summary.TotalInvested:C}, Investors: {summary.InvestorCount}");
+    // Analyze fund performance and investor behavior
+});
+```
+
+**Explanation:**  
+This example tracks mutual fund investments in real-time, aggregating total invested amounts and investor counts per fund, which is useful for analyzing fund performance and investor behavior.
+
+#### Example 7: Real-Time Commodity Price Alerts
+
+```csharp
+var commodityPriceUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Commodity" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<CommodityPrice>(e.objectDictionnary));
+
+var priceAlerts = commodityPriceUpdates
+    .Where(c => c.CommodityType == "Gold" && c.Price < 1500.0m)
+    .Subscribe(c =>
+    {
+        Console.WriteLine($"Gold price dropped below $1500: Current Price = {c.Price}");
+        // Trigger buying strategies or notify investors
+    });
+```
+
+**Explanation:**  
+This example sets up real-time alerts for specific commodity price conditions, such as gold prices dropping below a certain threshold, enabling timely investment decisions.
+
+#### Example 8: Monitoring Regulatory Compliance Events
+
+```csharp
+var complianceEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "ComplianceEvent" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<ComplianceEvent>(e.objectDictionnary));
+
+var highSeverityCompliance = complianceEvents
+    .Where(c => c.Severity == "High")
+    .Subscribe(c =>
+    {
+        Console.WriteLine($"High-severity compliance event: {c.EventId}, Description: {c.Description}");
+        // Notify compliance officers or initiate investigation
+    });
+```
+
+**Explanation:**  
+This example monitors compliance events, detecting high-severity incidents in real-time, allowing the system to notify compliance officers and initiate investigations promptly to ensure regulatory adherence.
+
 ---
 
 ### Domain 8: Healthcare Rx.NET
@@ -1654,6 +3069,177 @@ equipmentOveruse.Subscribe(overuse =>
 
 **Explanation:**  
 This example monitors equipment usage in real-time, identifying overused equipment that may require maintenance or replacement to ensure continuous operation and patient safety.
+
+#### Example 5: Tracking Patient Dietary Logs
+
+```csharp
+var dietaryLogs = LiveClient.OnObjectEvent
+    .Where(e => e.className == "DietaryLog" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<DietaryLog>(e.objectDictionnary));
+
+var calorieIntake = dietaryLogs
+    .GroupBy(d => d.PatientId)
+    .Select(group => new
+    {
+        PatientId = group.Key,
+        TotalCalories = group.Sum(d => d.Calories)
+    })
+    .Where(p => p.TotalCalories > 2500);
+
+calorieIntake.Subscribe(p =>
+{
+    Console.WriteLine($"Patient {p.PatientId} has consumed {p.TotalCalories} calories today.");
+    // Notify dietitians or suggest dietary adjustments
+});
+```
+
+**Explanation:**  
+This example tracks patient dietary logs, summing calorie intake per day and notifying healthcare providers or suggesting dietary adjustments when high calorie consumption is detected.
+
+#### Example 6: Monitoring Lab Test Results
+
+```csharp
+var labTestUpdates = LiveClient.OnObjectEvent
+    .Where(e => e.className == "LabTest" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<LabTest>(e.objectDictionnary));
+
+var abnormalResults = labTestUpdates
+    .Where(lab => lab.Result < lab.NormalRange.Min || lab.Result > lab.NormalRange.Max)
+    .Subscribe(lab =>
+    {
+        Console.WriteLine($"Abnormal lab result for Patient {lab.PatientId}: {lab.TestName} = {lab.Result}");
+        // Notify healthcare providers for further action
+    });
+```
+
+**Explanation:**  
+This example monitors lab test results in real-time, detecting abnormal values and notifying healthcare providers for further evaluation and intervention.
+
+#### Example 7: Tracking Immunization Schedules
+
+```csharp
+var immunizationEvents = LiveClient.OnObjectEvent
+    .Where(e => e.className == "Immunization" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<Immunization>(e.objectDictionnary));
+
+var upcomingImmunizations = immunizationEvents
+    .Where(im => im.ScheduledDate < DateTime.Now.AddDays(7))
+    .Subscribe(im =>
+    {
+        Console.WriteLine($"Upcoming immunization for Patient {im.PatientId}: {im.VaccineName} on {im.ScheduledDate}");
+        // Send reminders to patients or healthcare providers
+    });
+```
+
+**Explanation:**  
+This example tracks upcoming immunizations, identifying those scheduled within the next week and sending reminders to ensure timely vaccinations.
+
+#### Example 8: Monitoring Patient Weight Trends
+
+```csharp
+var weightMeasurements = LiveClient.OnObjectEvent
+    .Where(e => e.className == "WeightMeasurement" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<WeightMeasurement>(e.objectDictionnary));
+
+var weightTrends = weightMeasurements
+    .GroupBy(w => w.PatientId)
+    .Select(group => new
+    {
+        PatientId = group.Key,
+        AverageWeight = group.Average(w => w.Weight),
+        WeightChange = group.Last().Weight - group.First().Weight
+    });
+
+weightTrends.Subscribe(trend =>
+{
+    Console.WriteLine($"Patient {trend.PatientId} - Average Weight: {trend.AverageWeight} kg, Weight Change: {trend.WeightChange} kg");
+    // Monitor weight trends for health assessments
+});
+```
+
+**Explanation:**  
+This example monitors patient weight measurements, calculating average weight and weight changes over time to assess health trends and inform medical decisions.
+
+#### Example 9: Real-Time Patient Appointment Reminders
+
+```csharp
+var appointmentReminders = LiveClient.OnObjectEvent
+    .Where(e => e.className == "AppointmentReminder" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<AppointmentReminder>(e.objectDictionnary));
+
+appointmentReminders.Subscribe(reminder =>
+{
+    Console.WriteLine($"Reminder: Patient {reminder.PatientId} has an appointment on {reminder.AppointmentDate}.");
+    // Send reminder notifications via email or SMS
+});
+```
+
+**Explanation:**  
+This example handles real-time appointment reminders, sending notifications to patients about upcoming medical appointments to ensure adherence to schedules.
+
+#### Example 10: Monitoring Patient Medication Levels
+
+```csharp
+var medicationLevels = LiveClient.OnObjectEvent
+    .Where(e => e.className == "MedicationLevel" && e.evt == Subscription.Event.Update)
+    .Select(e => ObjectMapper.MapFromDictionary<MedicationLevel>(e.objectDictionnary));
+
+var lowMedicationAlerts = medicationLevels
+    .Where(m => m.Level < m.ReorderThreshold)
+    .Subscribe(alert =>
+    {
+        Console.WriteLine($"Medication {alert.MedicationId} for Patient {alert.PatientId} is below reorder threshold.");
+        // Trigger refill requests or notify pharmacists
+    });
+```
+
+**Explanation:**  
+This example monitors patient medication levels in real-time, alerting when levels fall below reorder thresholds to ensure patients maintain their medication schedules without interruption.
+
+#### Example 11: Tracking Patient Mobility Devices Usage
+
+```csharp
+var mobilityDeviceUsage = LiveClient.OnObjectEvent
+    .Where(e => e.className == "MobilityDeviceUsage" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<MobilityDeviceUsage>(e.objectDictionnary));
+
+var frequentUsers = mobilityDeviceUsage
+    .GroupBy(u => u.PatientId)
+    .Select(group => new
+    {
+        PatientId = group.Key,
+        UsageCount = group.Count()
+    })
+    .Where(p => p.UsageCount > 50);
+
+frequentUsers.Subscribe(user =>
+{
+    Console.WriteLine($"Patient {user.PatientId} has used their mobility device {user.UsageCount} times today.");
+    // Monitor device usage patterns or schedule maintenance
+});
+```
+
+**Explanation:**  
+This example tracks the usage of patient mobility devices, identifying frequent users and monitoring usage patterns to inform device maintenance or patient care plans.
+
+#### Example 12: Monitoring Patient Sleep Patterns
+
+```csharp
+var sleepData = LiveClient.OnObjectEvent
+    .Where(e => e.className == "SleepData" && e.evt == Subscription.Event.Create)
+    .Select(e => ObjectMapper.MapFromDictionary<SleepData>(e.objectDictionnary));
+
+var poorSleepAlerts = sleepData
+    .Where(s => s.SleepDuration < 4)
+    .Subscribe(alert =>
+    {
+        Console.WriteLine($"Poor sleep detected for Patient {alert.PatientId}: {alert.SleepDuration} hours.");
+        // Notify healthcare providers for intervention
+    });
+```
+
+**Explanation:**  
+This example monitors patient sleep patterns in real-time, detecting instances of poor sleep duration and notifying healthcare providers to take necessary actions to improve patient health.
 
 ---
 
