@@ -58,13 +58,13 @@ You can install **YB.ParseLiveQueryDotNet** via **NuGet** using the following co
 ### .NET CLI
 
 ```bash
-dotnet add package YB.ParseLiveQueryDotNet --version 2.0.3
+dotnet add package YB.ParseLiveQueryDotNet --version 3.0.0
 ```
 
 ### Package Manager Console
 
 ```powershell
-Install-Package YB.ParseLiveQueryDotNet -Version 2.0.3
+Install-Package YB.ParseLiveQueryDotNet -Version 3.0.0
 ```
 
 Ensure that you have the latest version by checking the [NuGet Gallery](https://www.nuget.org/packages/YB.ParseLiveQueryDotNet/).
