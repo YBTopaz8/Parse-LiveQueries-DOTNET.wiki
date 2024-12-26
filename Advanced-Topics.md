@@ -1,4 +1,7 @@
 # Advanced Topics
+[Error Handling](#error-handling)
+    - [Best Practices](#best-practices)
+    - [Performance Optimization](#performance-optimization)
 
 ### Error Handling
 
