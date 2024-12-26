@@ -3,14 +3,14 @@
 
 ### Domains Covered
 
-1. Real-Time Chat
-2. E-commerce
-3. Social Media
-4. IoT (Internet of Things)
-5. Gaming
-6. AI/Data Processing
-7. Finance/Trading
-8. Healthcare
+  - [Domain 1: Real-Time Chat](#domain-1-real-time-chat)
+    - [Domain 2: E-commerce](#domain-2-e-commerce)
+    - [Domain 3: Social Media](#domain-3-social-media)
+    - [Domain 4: IoT](#domain-4-iot)
+    - [Domain 5: Gaming](#domain-5-gaming)
+    - [Domain 6: AI/Data Processing](#domain-6-aidata-processing)
+    - [Domain 7: Finance/Trading](#domain-7-financetrading)
+    - [Domain 8: Healthcare](#domain-8-healthcare)
 
 Each domain includes 8 LINQ examples showcasing different use cases.
 
